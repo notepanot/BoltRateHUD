@@ -14,7 +14,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install XcodeGen
-        run: brew install xcodegen
+
+        run: |
+          curl -sL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o xcodegen.zip
+          unzip -q xcodegen.zip -d xcodegen-bin
+          sudo cp xcodegen-bin/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          rm -rf xcodegen.zip xcodegen-bin
 
       - name: Generate Xcode project
         run: xcodegen generate
