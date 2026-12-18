@@ -10,24 +10,21 @@ struct ContentView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    // Live AVPlayerLayer host (must stay in view hierarchy for PiP)
-                    PiPPreviewHostView(playerLayer: controller.playerLayer) {
-                        controller.attachLayerIfNeeded()
-                    }
-                        .frame(height: 195)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .stroke(Color.white.opacity(0.12), lineWidth: 1)
-                        )
-                        .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
-                        .listRowBackground(Color.clear)
-                } header: {
-                    Text("ตัวอย่างหน้าต่างลอย (PiP HUD)")
+            VStack(spacing: 0) {
+                // Keep AVPlayerLayer pinned outside Form so scrolling never detaches it from UIWindow.
+                PiPPreviewHostView(playerLayer: controller.playerLayer) {
+                    controller.attachLayerIfNeeded()
                 }
+                .frame(height: 185)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(Color.white.opacity(0.12), lineWidth: 1)
+                )
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
 
+                Form {
                 Section {
                     HStack {
                         Label("แชร์หน้าจออ่านใบงาน", systemImage: controller.isBroadcastActive ? "record.circle.fill" : "record.circle")
@@ -115,7 +112,8 @@ struct ContentView: View {
                             .foregroundStyle(.red)
                     }
                 }
-            }
+                } // Form
+            } // VStack
             .navigationTitle("BoltRate HUD")
             .onAppear {
                 goodRateText = String(format: "%.1f", controller.thresholds.goodRate)

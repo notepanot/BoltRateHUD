@@ -81,7 +81,11 @@ final class PiPHUDController: NSObject, ObservableObject {
                 if controller.isPictureInPicturePossible {
                     controller.startPictureInPicture()
                 } else {
-                    self.errorMessage = "PiP ยังไม่พร้อม (ตรวจสอบ Settings > General > Picture in Picture > เปิดใช้งาน)"
+                    let hasVideo = self.currentVideoURL != nil
+                    let itemStatus = self.player.currentItem?.status.rawValue ?? -1
+                    let readyDisplay = self.playerLayer.isReadyForDisplay
+                    let hasSuperlayer = self.playerLayer.superlayer != nil
+                    self.errorMessage = "PiP ยังไม่พร้อม (video:\(hasVideo) item:\(itemStatus) display:\(readyDisplay) layer:\(hasSuperlayer) pipOK:\(controller.isPictureInPicturePossible))"
                 }
             }
         }
