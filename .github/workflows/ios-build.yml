@@ -18,7 +18,7 @@ jobs:
         run: |
           curl -sL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o xcodegen.zip
           unzip -q xcodegen.zip -d xcodegen-bin
-          sudo cp xcodegen-bin/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          sudo cp -R xcodegen-bin/xcodegen/* /usr/local/
           rm -rf xcodegen.zip xcodegen-bin
 
       - name: Generate Xcode project
