@@ -1,0 +1,48 @@
+name: Build BoltRateHUD iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-15-intel
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: |
+          curl -sL https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip -o xcodegen.zip
+          unzip -q xcodegen.zip -d xcodegen-bin
+          sudo cp xcodegen-bin/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          rm -rf xcodegen.zip xcodegen-bin
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild build \
+            -project BoltRateHUD.xcodeproj \
+            -scheme BoltRateHUD \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/BoltRateHUD.app Payload/
+          zip -r BoltRateHUD-unsigned.ipa Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BoltRateHUD-unsigned-ipa
+          path: BoltRateHUD-unsigned.ipa
