@@ -1,6 +1,7 @@
 import SwiftUI
 import ReplayKit
 import AVFoundation
+import AVKit
 
 struct ContentView: View {
     @ObservedObject var controller: PiPHUDController
@@ -11,10 +12,8 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                // Keep AVPlayerLayer pinned outside Form so scrolling never detaches it from UIWindow.
-                PiPPreviewHostView(playerLayer: controller.playerLayer) {
-                    controller.attachLayerIfNeeded()
-                }
+                // Native AVPlayerViewController with built-in Apple PiP & auto-PiP on swipe home.
+                PiPPlayerView(player: controller.player)
                 .frame(height: 185)
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(
@@ -132,49 +131,26 @@ struct ContentView: View {
 
 // MARK: - UIKit Bridges
 
-private struct PiPPreviewHostView: UIViewRepresentable {
-    let playerLayer: AVPlayerLayer
-    let onReady: () -> Void
+private struct PiPPlayerView: UIViewControllerRepresentable {
+    let player: AVPlayer
 
-    func makeUIView(context: Context) -> LayerHostUIView {
-        LayerHostUIView(playerLayer: playerLayer, onReady: onReady)
+    func makeUIViewController(context: Context) -> AVPlayerViewController {
+        let vc = AVPlayerViewController()
+        vc.player = player
+        vc.allowsPictureInPicturePlayback = true
+        vc.canStartPictureInPictureAutomaticallyFromInline = true
+        vc.showsPlaybackControls = true
+        vc.videoGravity = .resizeAspect
+        vc.view.backgroundColor = UIColor(red: 13/255, green: 20/255, blue: 18/255, alpha: 1)
+        return vc
     }
 
-    func updateUIView(_ uiView: LayerHostUIView, context: Context) {
-        uiView.setNeedsLayout()
-    }
-}
-
-private final class LayerHostUIView: UIView {
-    private let playerLayer: AVPlayerLayer
-    private let onReady: () -> Void
-
-    init(playerLayer: AVPlayerLayer, onReady: @escaping () -> Void) {
-        self.playerLayer = playerLayer
-        self.onReady = onReady
-        super.init(frame: .zero)
-        backgroundColor = UIColor(red: 13/255, green: 20/255, blue: 18/255, alpha: 1)
-        layer.addSublayer(playerLayer)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        if window != nil {
-            onReady()
+    func updateUIViewController(_ uiViewController: AVPlayerViewController, context: Context) {
+        if uiViewController.player !== player {
+            uiViewController.player = player
         }
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        playerLayer.frame = bounds
-        if !bounds.isEmpty {
-            onReady()
-        }
+        uiViewController.allowsPictureInPicturePlayback = true
+        uiViewController.canStartPictureInPictureAutomaticallyFromInline = true
     }
 }
 
