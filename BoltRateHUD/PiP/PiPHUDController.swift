@@ -3,8 +3,8 @@ import AVKit
 import AVFoundation
 import Combine
 
-/// Manages the AVPictureInPictureController backed by a real AVPlayerLayer
-/// playing a looping 1-second MP4 generated from the HUD card.
+/// Manages the AVPictureInPictureController backed by a standard AVPlayer + AVPlayerLayer
+/// playing a looping 10-second MP4 generated from the HUD card.
 final class PiPHUDController: NSObject, ObservableObject {
     @Published var isPiPActive = false
     @Published var isPiPPossible = false
@@ -13,12 +13,12 @@ final class PiPHUDController: NSObject, ObservableObject {
     @Published var isBroadcastActive: Bool
     @Published var errorMessage: String?
 
-    let player = AVQueuePlayer()
+    let player = AVPlayer()
     let playerLayer: AVPlayerLayer
 
-    private var playerLooper: AVPlayerLooper?
     private var pipController: AVPictureInPictureController?
     private var pipPossibleObservation: NSKeyValueObservation?
+    private var endObserver: NSObjectProtocol?
     private var currentVideoURL: URL?
 
     override init() {
@@ -28,18 +28,21 @@ final class PiPHUDController: NSObject, ObservableObject {
         self.playerLayer = AVPlayerLayer(player: player)
         super.init()
 
-        player.isMuted = true
         player.preventsDisplaySleepDuringVideoPlayback = false
+        player.actionAtItemEnd = .none
         playerLayer.videoGravity = .resizeAspect
 
         configureAudioSession()
+        registerEndOfPlaybackLoop()
         registerDarwinObserver()
         rebuildVideoLoop()
     }
 
     deinit {
         pipPossibleObservation?.invalidate()
-        playerLooper?.disableLooping()
+        if let endObserver {
+            NotificationCenter.default.removeObserver(endObserver)
+        }
         player.pause()
         if let currentVideoURL {
             try? FileManager.default.removeItem(at: currentVideoURL)
@@ -81,11 +84,12 @@ final class PiPHUDController: NSObject, ObservableObject {
                 if controller.isPictureInPicturePossible {
                     controller.startPictureInPicture()
                 } else {
+                    let supported = AVPictureInPictureController.isPictureInPictureSupported()
                     let hasVideo = self.currentVideoURL != nil
                     let itemStatus = self.player.currentItem?.status.rawValue ?? -1
                     let readyDisplay = self.playerLayer.isReadyForDisplay
-                    let hasSuperlayer = self.playerLayer.superlayer != nil
-                    self.errorMessage = "PiP ยังไม่พร้อม (video:\(hasVideo) item:\(itemStatus) display:\(readyDisplay) layer:\(hasSuperlayer) pipOK:\(controller.isPictureInPicturePossible))"
+                    let duration = self.player.currentItem?.duration.seconds ?? 0
+                    self.errorMessage = "PiP ยังไม่พร้อม (sup:\(supported) vid:\(hasVideo) item:\(itemStatus) dur:\(Int(duration)) disp:\(readyDisplay) pipOK:\(controller.isPictureInPicturePossible))"
                 }
             }
         }
@@ -145,6 +149,20 @@ final class PiPHUDController: NSObject, ObservableObject {
         }
     }
 
+    private func registerEndOfPlaybackLoop() {
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let self,
+                  let item = notification.object as? AVPlayerItem,
+                  item === self.player.currentItem else { return }
+            self.player.seek(to: .zero)
+            self.player.play()
+        }
+    }
+
     private func setupPiPController() {
         guard AVPictureInPictureController.isPictureInPictureSupported() else {
             isPiPPossible = false
@@ -180,12 +198,8 @@ final class PiPHUDController: NSObject, ObservableObject {
             let oldURL = self.currentVideoURL
             self.currentVideoURL = newURL
 
-            self.playerLooper?.disableLooping()
-            self.playerLooper = nil
-            self.player.removeAllItems()
-
             let item = AVPlayerItem(url: newURL)
-            self.playerLooper = AVPlayerLooper(player: self.player, templateItem: item)
+            self.player.replaceCurrentItem(with: item)
             self.player.play()
 
             if let oldURL {

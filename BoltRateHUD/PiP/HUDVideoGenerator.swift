@@ -57,18 +57,18 @@ enum HUDVideoGenerator {
                 }
                 writer.startSession(atSourceTime: .zero)
 
-                // Write 10 frames (10 fps for 1.0s) so AVPlayerLooper & PiP buffer cleanly.
-                let fps: Int32 = 10
-                for frameIndex in 0..<10 {
+                // Write keyframes spanning 10 seconds so iOS PiP never rejects the clip as too short.
+                let frameSeconds: [Int64] = [0, 2, 4, 6, 8, 9]
+                for sec in frameSeconds {
                     while !input.isReadyForMoreMediaData {
                         Thread.sleep(forTimeInterval: 0.005)
                     }
-                    let time = CMTime(value: CMTimeValue(frameIndex), timescale: fps)
+                    let time = CMTime(value: sec, timescale: 1)
                     adaptor.append(pixelBuffer, withPresentationTime: time)
                 }
 
                 input.markAsFinished()
-                writer.endSession(atSourceTime: CMTime(value: 10, timescale: fps))
+                writer.endSession(atSourceTime: CMTime(value: 10, timescale: 1))
                 writer.finishWriting {
                     let resultURL = (writer.status == .completed) ? tempURL : nil
                     DispatchQueue.main.async {
