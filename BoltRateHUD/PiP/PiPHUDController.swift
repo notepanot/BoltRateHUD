@@ -138,10 +138,18 @@ final class PiPHUDController: NSObject, ObservableObject {
         }
     }
 
+    func attachLayerIfNeeded() {
+        enqueueCurrentFrame()
+        if pipController == nil {
+            setupPiPController()
+        }
+    }
+
     private func configureAudioSession() {
         let session = AVAudioSession.sharedInstance()
         do {
-            try session.setCategory(.playback, mode: .moviePlayback, options: [.mixWithOthers])
+            // Note: .mixWithOthers disables Picture-in-Picture on iOS (isPictureInPicturePossible stays false).
+            try session.setCategory(.playback, mode: .moviePlayback)
             try session.setActive(true)
         } catch {
             errorMessage = "AudioSession error: \(error.localizedDescription)"

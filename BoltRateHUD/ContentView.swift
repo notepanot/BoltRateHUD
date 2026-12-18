@@ -13,7 +13,9 @@ struct ContentView: View {
             Form {
                 Section {
                     // Live AVSampleBufferDisplayLayer host (must stay in view hierarchy for PiP)
-                    PiPPreviewHostView(displayLayer: controller.displayLayer)
+                    PiPPreviewHostView(displayLayer: controller.displayLayer) {
+                        controller.attachLayerIfNeeded()
+                    }
                         .frame(height: 195)
                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .overlay(
@@ -134,9 +136,10 @@ struct ContentView: View {
 
 private struct PiPPreviewHostView: UIViewRepresentable {
     let displayLayer: AVSampleBufferDisplayLayer
+    let onReady: () -> Void
 
     func makeUIView(context: Context) -> LayerHostUIView {
-        LayerHostUIView(displayLayer: displayLayer)
+        LayerHostUIView(displayLayer: displayLayer, onReady: onReady)
     }
 
     func updateUIView(_ uiView: LayerHostUIView, context: Context) {
@@ -146,9 +149,11 @@ private struct PiPPreviewHostView: UIViewRepresentable {
 
 private final class LayerHostUIView: UIView {
     private let displayLayer: AVSampleBufferDisplayLayer
+    private let onReady: () -> Void
 
-    init(displayLayer: AVSampleBufferDisplayLayer) {
+    init(displayLayer: AVSampleBufferDisplayLayer, onReady: @escaping () -> Void) {
         self.displayLayer = displayLayer
+        self.onReady = onReady
         super.init(frame: .zero)
         backgroundColor = UIColor(red: 13/255, green: 20/255, blue: 18/255, alpha: 1)
         layer.addSublayer(displayLayer)
@@ -159,9 +164,19 @@ private final class LayerHostUIView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil {
+            onReady()
+        }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         displayLayer.frame = bounds
+        if !bounds.isEmpty {
+            onReady()
+        }
     }
 }
 
