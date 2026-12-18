@@ -12,8 +12,8 @@ struct ContentView: View {
         NavigationStack {
             Form {
                 Section {
-                    // Live AVSampleBufferDisplayLayer host (must stay in view hierarchy for PiP)
-                    PiPPreviewHostView(displayLayer: controller.displayLayer) {
+                    // Live AVPlayerLayer host (must stay in view hierarchy for PiP)
+                    PiPPreviewHostView(playerLayer: controller.playerLayer) {
                         controller.attachLayerIfNeeded()
                     }
                         .frame(height: 195)
@@ -135,11 +135,11 @@ struct ContentView: View {
 // MARK: - UIKit Bridges
 
 private struct PiPPreviewHostView: UIViewRepresentable {
-    let displayLayer: AVSampleBufferDisplayLayer
+    let playerLayer: AVPlayerLayer
     let onReady: () -> Void
 
     func makeUIView(context: Context) -> LayerHostUIView {
-        LayerHostUIView(displayLayer: displayLayer, onReady: onReady)
+        LayerHostUIView(playerLayer: playerLayer, onReady: onReady)
     }
 
     func updateUIView(_ uiView: LayerHostUIView, context: Context) {
@@ -148,15 +148,15 @@ private struct PiPPreviewHostView: UIViewRepresentable {
 }
 
 private final class LayerHostUIView: UIView {
-    private let displayLayer: AVSampleBufferDisplayLayer
+    private let playerLayer: AVPlayerLayer
     private let onReady: () -> Void
 
-    init(displayLayer: AVSampleBufferDisplayLayer, onReady: @escaping () -> Void) {
-        self.displayLayer = displayLayer
+    init(playerLayer: AVPlayerLayer, onReady: @escaping () -> Void) {
+        self.playerLayer = playerLayer
         self.onReady = onReady
         super.init(frame: .zero)
         backgroundColor = UIColor(red: 13/255, green: 20/255, blue: 18/255, alpha: 1)
-        layer.addSublayer(displayLayer)
+        layer.addSublayer(playerLayer)
     }
 
     @available(*, unavailable)
@@ -173,7 +173,7 @@ private final class LayerHostUIView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        displayLayer.frame = bounds
+        playerLayer.frame = bounds
         if !bounds.isEmpty {
             onReady()
         }

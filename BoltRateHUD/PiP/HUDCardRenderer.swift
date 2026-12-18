@@ -59,7 +59,7 @@ enum HUDCardRenderer {
         return sampleBuffer
     }
 
-    private static func renderPixelBuffer(
+    static func renderPixelBuffer(
         offer: BoltOfferSnapshot?,
         thresholds: RateThresholds,
         isBroadcastActive: Bool
