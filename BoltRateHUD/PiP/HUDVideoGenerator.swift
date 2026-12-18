@@ -149,7 +149,7 @@ enum HUDVideoGenerator {
             offsetToData: 0,
             dataLength: byteCount,
             flags: kCMBlockBufferAssureMemoryNowFlag,
-            outBlockBuffer: &blockBuffer
+            blockBufferOut: &blockBuffer
         )
         guard bbStatus == kCMBlockBufferNoErr, let blockBuffer else { return nil }
         CMBlockBufferFillDataBytes(with: 0, blockBuffer: blockBuffer, offsetIntoDestination: 0, dataLength: byteCount)
