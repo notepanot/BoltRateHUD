@@ -44,7 +44,18 @@ enum HUDCardRenderer {
             sampleTiming: &timing,
             sampleBufferOut: &sampleBuffer
         )
-        guard sbStatus == noErr else { return nil }
+        guard sbStatus == noErr, let sampleBuffer else { return nil }
+
+        if let attachments = CMSampleBufferGetSampleAttachmentsArray(sampleBuffer, createIfNecessary: true),
+           CFArrayGetCount(attachments) > 0 {
+            let dict = unsafeBitCast(CFArrayGetValueAtIndex(attachments, 0), to: CFMutableDictionary.self)
+            CFDictionarySetValue(
+                dict,
+                Unmanaged.passUnretained(kCMSampleAttachmentKey_DisplayImmediately).toOpaque(),
+                Unmanaged.passUnretained(kCFBooleanTrue).toOpaque()
+            )
+        }
+
         return sampleBuffer
     }
 

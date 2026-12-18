@@ -49,9 +49,9 @@ struct ContentView: View {
                                 systemImage: controller.isPiPActive ? "pip.exit" : "pip.enter"
                             )
                             Spacer()
-                            Text(controller.isPiPActive ? "กำลังทำงาน" : "พร้อมใช้งาน")
+                            Text(controller.isPiPActive ? "กำลังทำงาน" : (controller.isPiPPossible ? "พร้อมเปิด" : "กำลังเตรียม..."))
                                 .font(.caption.weight(.semibold))
-                                .foregroundStyle(controller.isPiPActive ? .green : .secondary)
+                                .foregroundStyle(controller.isPiPActive ? .green : (controller.isPiPPossible ? .blue : .secondary))
                         }
                     }
                     .frame(minHeight: 44)
